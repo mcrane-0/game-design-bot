@@ -28,6 +28,7 @@ public class EventMeeting {
                                       .build());
     }
     
+    public EventMeeting(){ } // default constructor
     public EventMeeting(String t, String s, String e){
         title = t;
         start = parseDate(s);
