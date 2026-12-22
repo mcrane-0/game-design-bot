@@ -44,6 +44,35 @@ public class EventMeeting {
     public Calendar getStartTime(){
         return start;
     }
+    public String getStartTimeString(){
+        String startStr = "";
+        
+        startStr += start.getTime().toString().substring(0, 8); // ex: "Wed Mar " from "Wed Mar 03 16:00:00 CST 2027"
+        startStr += (start.get(Calendar.DAY_OF_MONTH) + ", " + start.get(Calendar.YEAR) + " at "); // "3, 2027 at "
+        
+        if (start.get(Calendar.HOUR) == 0){
+            startStr += "12:";
+        }
+        else {
+            startStr += (start.get(Calendar.HOUR) + ":"); // "4:"
+        }
+        
+        if (start.get(Calendar.MINUTE) < 10){
+            startStr += ("0" + start.get(Calendar.MINUTE) + " "); // "00 "
+        }
+        else {
+            startStr += (start.get(Calendar.MINUTE) + " ");
+        }
+        
+        if (start.get(Calendar.AM_PM) == Calendar.AM){
+            startStr += "AM";
+        }
+        else {
+            startStr += "PM";
+        }
+        
+        return startStr;
+    }
     public void setStartTime(String s){
         start = parseDate(s);
     }

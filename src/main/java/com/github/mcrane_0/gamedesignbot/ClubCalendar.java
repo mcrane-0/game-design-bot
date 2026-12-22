@@ -39,7 +39,7 @@ public class ClubCalendar {
             // Traversing File Data
             while (Reader.hasNextLine()) {
                 String data = Reader.nextLine();
-                System.out.println(data);
+                //System.out.println(data);
                 if (data.contains("{")){
                     evnt = new EventMeeting();
                 }
@@ -55,7 +55,7 @@ public class ClubCalendar {
                     String endStr = data.substring( (data.indexOf("\"end\"") + 8) );
                     evnt.setEndTime(endStr);
                 }
-                else if (data.contains("},")){
+                else if (data.contains("}")){
                     calendar.add(evnt);
                 }
             }

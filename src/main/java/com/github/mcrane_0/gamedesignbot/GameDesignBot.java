@@ -83,7 +83,8 @@ public class GameDesignBot extends ListenerAdapter {
                               "**Commands:**\n" +
                               "ping - The bot's ping\n" +
                               "help - The help menu (you are here)\n" +
-                              "calendar - (work in progress)\n" +
+                              "calendar - View the calendar of club meetings and events\n" +
+                              "guess - A little game to figure out how to do reaction stuff with this bot" +
                               "dispensemelatonin - Dispenses melatonin tablets (5mg)");
                 event.getChannel().sendMessage(msg).queue();
             }
@@ -185,12 +186,17 @@ public class GameDesignBot extends ListenerAdapter {
                     }
                     else {
                         for (EventMeeting evnt : clubcal.getMonthCalendar(month)) {
-                            msg += (evnt.toString() + "\n\n");
+                            msg += ("**" + evnt.getTitle() + "**\n");
+                            msg += (evnt.getStartTimeString() + "\n\n");
                         }
                     }
-                    
+                    msg += "*All times listed are in* ***Eastern Time***";
                     event.getChannel().sendMessage(msg).queue();
                 }
+            }
+            
+            else if (command.equals("guess")){
+                gameGuess(event);
             }
             
             else if (command.equals("dispensemelatonin")) {
@@ -214,4 +220,9 @@ public class GameDesignBot extends ListenerAdapter {
             event.getChannel().sendMessage("yes i can").queue();
         }
     }
+    
+    public void gameGuess(MessageReceivedEvent event){
+        event.getChannel().sendMessage("this doesnt work yet").queue();
+    }
+    
 }
