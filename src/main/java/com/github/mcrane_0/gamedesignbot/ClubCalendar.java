@@ -14,12 +14,17 @@ import java.io.FileWriter;
 import java.util.Scanner;
 import java.io.FileNotFoundException;
 import java.io.IOException;
+import java.util.Calendar;
 
 public class ClubCalendar {
     private ArrayList<EventMeeting> calendar = new ArrayList<>();
     
     public ClubCalendar(String filePath){
         loadFromFile(filePath);
+    }
+    
+    public ArrayList<EventMeeting> getCalendar(){
+        return calendar;
     }
     
     public void loadFromFile(String filePath){
@@ -47,14 +52,14 @@ public class ClubCalendar {
                     evnt.setStartTime(startStr);
                 }
                 else if (data.contains("\"end\"")){
-                    String endStr = data.substring( (data.indexOf("\"start\"") + 8), data.indexOf("\",") );
+                    String endStr = data.substring( (data.indexOf("\"end\"") + 8) );
                     evnt.setEndTime(endStr);
                 }
                 else if (data.contains("},")){
                     calendar.add(evnt);
                 }
             }
-          
+            System.out.println("Calendar data loaded!");
             Reader.close();
         }
         // Exception Cases
@@ -62,5 +67,32 @@ public class ClubCalendar {
             System.out.println("An error has occurred.");
             e.printStackTrace();
         }
+    }
+//    public void saveToFile(String filePath){
+//        
+//    }
+    
+    public int eventsInMonth(int month){
+        int events = 0;
+        
+        for (EventMeeting evnt : calendar) {
+            if (evnt.getStartTime().get(Calendar.MONTH) == month){
+                events++;
+            }
+        }
+
+        return events;
+    }
+    
+    public ArrayList<EventMeeting> getMonthCalendar(int month){
+        ArrayList<EventMeeting> monthEvents = new ArrayList<>();
+        
+        for (EventMeeting evnt : calendar) {
+            if (evnt.getStartTime().get(Calendar.MONTH) == month){
+                monthEvents.add(evnt);
+            }
+        }
+        
+        return monthEvents;
     }
 }
