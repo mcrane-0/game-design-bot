@@ -12,11 +12,17 @@ import javax.security.auth.login.LoginException;
 import java.io.File;
 import java.util.Scanner;
 import java.io.FileNotFoundException;
+import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.concurrent.TimeUnit;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.JDABuilder;
 import net.dv8tion.jda.api.entities.Activity;
+import net.dv8tion.jda.api.entities.emoji.Emoji;
 import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
+import net.dv8tion.jda.api.events.message.react.MessageReactionAddEvent;
 import net.dv8tion.jda.api.hooks.ListenerAdapter;
 import net.dv8tion.jda.api.requests.GatewayIntent;
 
@@ -27,6 +33,8 @@ public class GameDesignBot extends ListenerAdapter {
     
     private static ClubCalendar clubcal;
     
+    private ArrayList<String> messagesLookoutForReact = new ArrayList<>();
+    private String gameGuessNumber;
 
     public static void main(String[] args) throws Exception {
         JDA api = JDABuilder.createDefault(botToken()).enableIntents(GatewayIntent.GUILD_MESSAGES, GatewayIntent.MESSAGE_CONTENT, GatewayIntent.GUILD_MEMBERS) // enable privileged intents
@@ -63,9 +71,6 @@ public class GameDesignBot extends ListenerAdapter {
     @Override
     public void onMessageReceived(MessageReceivedEvent event)
     {
-        if (event.getAuthor().isBot()) return;
-        // We don't want to respond to other bot accounts, including ourself
-
         String message = event.getMessage().getContentRaw(); 
 
         // commands
@@ -74,7 +79,7 @@ public class GameDesignBot extends ListenerAdapter {
             
             if (command.equals("ping")) {
                 long pingTime = event.getJDA().getGatewayPing();
-                event.getChannel().sendMessage("Pong! " + pingTime + " ms").queue();
+                event.getChannel().sendMessage("Pong! :ping_pong: " + pingTime + " ms").queue();
             }
             
             else if (command.equals("help")) {
@@ -84,12 +89,13 @@ public class GameDesignBot extends ListenerAdapter {
                               "ping - The bot's ping\n" +
                               "help - The help menu (you are here)\n" +
                               "calendar - View the calendar of club meetings and events\n" +
-                              "guess - A little game to figure out how to do reaction stuff with this bot" +
+                              "calendar *(month)* - View club meetings and events for a specific month\n" +
+                              "guess - Guessing game! Guess a number between 1 and 9 (my secret ploy to figure out how bot reactions work)\n" +
                               "dispensemelatonin - Dispenses melatonin tablets (5mg)");
                 event.getChannel().sendMessage(msg).queue();
             }
             
-            else if (command.substring(0,8).equals("calendar")){
+            else if (command.length() > 8 && command.substring(0,8).equals("calendar")){
                 if (command.length() < 9){ // if no argument,
                     String msg = ("**Spring 2027 Calendar**" + "\n" +
                                   "Events in **January:** " + clubcal.eventsInMonth(Calendar.JANUARY) +" \n" +
@@ -219,10 +225,57 @@ public class GameDesignBot extends ListenerAdapter {
         else if (message.equals("woah you can't say that")){
             event.getChannel().sendMessage("yes i can").queue();
         }
+
+    }
+    
+    @Override
+    public void onMessageReactionAdd(MessageReactionAddEvent event) {
+        //System.out.println(event.getEmoji().getName() + "\n" + event.getChannel().getName() + "\n" + event.getMessageId() + "\n" + event.getUser().getId() );
+        
+        if ( event.getUserId().equals("1583308692705517580") && event.getEmoji().getName().equals("1️⃣") ){ // for gameGuess, add 2-9 reactions
+            event.getChannel().addReactionById( (event.getMessageId()), Emoji.fromUnicode("2️⃣") ).queue();
+            event.getChannel().addReactionById( (event.getMessageId()), Emoji.fromUnicode("3️⃣") ).queue();
+            event.getChannel().addReactionById( (event.getMessageId()), Emoji.fromUnicode("4️⃣") ).queue();
+            event.getChannel().addReactionById( (event.getMessageId()), Emoji.fromUnicode("5️⃣") ).queue();
+            event.getChannel().addReactionById( (event.getMessageId()), Emoji.fromUnicode("6️⃣") ).queue();
+            event.getChannel().addReactionById( (event.getMessageId()), Emoji.fromUnicode("7️⃣") ).queue();
+            event.getChannel().addReactionById( (event.getMessageId()), Emoji.fromUnicode("8️⃣") ).queue();
+            event.getChannel().addReactionById( (event.getMessageId()), Emoji.fromUnicode("9️⃣") ).queue();
+            
+            messagesLookoutForReact.add(event.getMessageId());
+        }
+        
+        else if ( messagesLookoutForReact.contains(event.getMessageId()) && // if message id is on list to lookout for,
+                  (event.getEmoji().getName().equals("1️⃣") || // and reaction is 1-9
+                   event.getEmoji().getName().equals("2️⃣") ||
+                   event.getEmoji().getName().equals("3️⃣") ||
+                   event.getEmoji().getName().equals("4️⃣") ||
+                   event.getEmoji().getName().equals("5️⃣") ||
+                   event.getEmoji().getName().equals("6️⃣") ||
+                   event.getEmoji().getName().equals("7️⃣") ||
+                   event.getEmoji().getName().equals("8️⃣") ||
+                   event.getEmoji().getName().equals("9️⃣")) &&
+                  !(event.getUserId().equals("1583308692705517580")) ){ // and reaction is not from game design bot,
+            
+            if ( event.getEmoji().getName().equals(gameGuessNumber) ){ // if number is guessed correctly,
+                event.getChannel().sendMessage("**Correct!** I was thinking of the number " + gameGuessNumber + "!").queue(); // ding ding ding you win!
+                messagesLookoutForReact.remove( messagesLookoutForReact.indexOf(event.getMessageId()) ); // remove the message id from list to look out for, game is over
+            }
+            else {
+                event.getChannel().sendMessage(":x: " + event.getEmoji().getName() + " is not correct... try again!").queue(); // *extremely loud incorrect buzzer*
+            }
+        }
     }
     
     public void gameGuess(MessageReceivedEvent event){
-        event.getChannel().sendMessage("this doesnt work yet").queue();
+        event.getChannel().sendMessage("I am thinking of a number between 1 and 9...\n\n" +
+                                       "React with the number that I am thinking of!")
+                          .flatMap((message) -> message.addReaction(Emoji.fromUnicode("1️⃣"))) // add "1" reaction to message (will trigger onMessageReactionAdd to do 2-9)
+                          .queue();
+        
+        String[] gameGuessNumberOptions = {"1️⃣", "2️⃣", "3️⃣", "4️⃣", "5️⃣", "6️⃣", "7️⃣", "8️⃣", "9️⃣"};
+        gameGuessNumber = gameGuessNumberOptions[ (int)(Math.random() * 9) ]; // choose a random number
+        System.out.println(event.getAuthor().getName() + " started a guess game. The number is " + gameGuessNumber);
     }
     
 }
